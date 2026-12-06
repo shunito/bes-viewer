@@ -110,7 +110,11 @@ const triggerFileSelect = () => {
   fileInput.value?.click()
 }
 
-const applyBrailleBuffer = (ext: SupportedBrailleExtension, buffer: ArrayBuffer) => {
+const applyBrailleBuffer = (
+  ext: SupportedBrailleExtension,
+  buffer: ArrayBuffer,
+  plainOverride: boolean | null = null
+) => {
   const isEnglishBrf = ext === 'brf' || ext === 'brl'
   errorMessage.value = ''
   isBrf.value = isEnglishBrf
@@ -119,8 +123,12 @@ const applyBrailleBuffer = (ext: SupportedBrailleExtension, buffer: ArrayBuffer)
   } else if (ext === 'bse') {
     str.value = bse2unicode(new Uint8Array(buffer))
   } else {
-    isYomiChecked.value = false
     str.value = brf2unicode(new TextDecoder('utf-8').decode(buffer))
+  }
+  if (plainOverride !== null) {
+    isYomiChecked.value = plainOverride
+  } else if (isEnglishBrf) {
+    isYomiChecked.value = false
   }
   openFile.value = true
 }
@@ -212,7 +220,15 @@ const scrollToHashTarget = async () => {
   targetEl?.scrollIntoView?.({ block: 'start' })
 }
 
-const onGetBesUrl = async (rawUrl: string) => {
+const parsePlainParam = (raw: string | null): boolean | null => {
+  if (raw === null) return null
+  const normalized = raw.trim().toLowerCase()
+  if (normalized === '1' || normalized === 'true') return true
+  if (normalized === '0' || normalized === 'false') return false
+  return null
+}
+
+const onGetBesUrl = async (rawUrl: string, plainOverride: boolean | null = null) => {
   const validated = validateRemoteBrailleUrl(rawUrl)
   if (!validated.ok) {
     errorMessage.value = t('invalidUrlError')
@@ -262,7 +278,7 @@ const onGetBesUrl = async (rawUrl: string) => {
       return
     }
 
-    applyBrailleBuffer(activeExt, buf)
+    applyBrailleBuffer(activeExt, buf, plainOverride)
     await scrollToHashTarget()
   } catch {
     errorMessage.value = t('urlLoadError')
@@ -273,9 +289,13 @@ const onGetBesUrl = async (rawUrl: string) => {
 
 onMounted(() => {
   const params = new URL(window.location.href).searchParams
+  const initialPlain = parsePlainParam(params.get('plain'))
+  if (initialPlain !== null) {
+    isYomiChecked.value = initialPlain
+  }
   const targetUrl = params.get('url')
   if (targetUrl) {
-    onGetBesUrl(targetUrl)
+    onGetBesUrl(targetUrl, initialPlain)
   }
 })
 </script>

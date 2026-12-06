@@ -339,4 +339,59 @@ describe('App.vue ドラッグ＆ドロップおよび外部 URL テスト', () 
       }
     }
   })
+
+  it('?url=...&plain=1 指定時は .bse 読み込み後に自動で「読み」が ON になること', async () => {
+    const header = ' '.repeat(504) + '01363218'
+    const bseBytes = new TextEncoder().encode(`${header}\r\n#BJAHP0 #D"*N"U0\r\n`)
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        'content-length': String(bseBytes.byteLength),
+        'x-braille-ext': 'bse'
+      }),
+      arrayBuffer: async () => bseBytes.buffer
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    window.history.replaceState({}, '', '/?url=https://www.mhlw.go.jp/tenji/bse/file01-01.BSE&plain=1')
+    const wrapper = mountApp()
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('2018ねん 4がつばん')
+    })
+    const yomiCheckbox = wrapper.find('input[type="checkbox"]').element as HTMLInputElement
+    expect(yomiCheckbox.checked).toBe(true)
+  })
+
+  it('?url=...&plain=TRUE 指定時は .brf でも「読み」が OFF に戻らず英語平文が表示されること', async () => {
+    const encoded = new TextEncoder().encode('abcde').buffer
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        'content-length': String(encoded.byteLength),
+        'x-braille-ext': 'brf'
+      }),
+      arrayBuffer: async () => encoded
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    window.history.replaceState({}, '', '/?url=https://example.com/sample.brf&plain=TRUE')
+    const wrapper = mountApp()
+
+    await vi.waitFor(() => {
+      expect(wrapper.text()).toContain('abcde')
+    })
+    const yomiCheckbox = wrapper.find('input[type="checkbox"]').element as HTMLInputElement
+    expect(yomiCheckbox.checked).toBe(true)
+  })
+
+  it('?plain=invalid のような不正な値では「読み」が ON にならず初期状態（OFF）のままであること', async () => {
+    window.history.replaceState({}, '', '/?plain=invalid')
+    const wrapper = mountApp()
+
+    const yomiCheckbox = wrapper.find('input[type="checkbox"]').element as HTMLInputElement
+    expect(yomiCheckbox.checked).toBe(false)
+  })
 })
