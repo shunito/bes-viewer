@@ -227,4 +227,116 @@ describe('App.vue ドラッグ＆ドロップおよび外部 URL テスト', () 
       expect(wrapper.find('[role="alert"]').text()).toContain('ファイルサイズが大きすぎます')
     })
   })
+
+  it('?url=...#page2 指定時は読み込み完了後に #page2 へ scrollIntoView すること', async () => {
+    const encoded = new TextEncoder().encode('page1\fpage2').buffer
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers({
+        'content-length': String(encoded.byteLength),
+        'x-braille-ext': 'brf'
+      }),
+      arrayBuffer: async () => encoded
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const originalDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+    const scrollIntoViewMock = vi.fn()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: scrollIntoViewMock
+    })
+
+    try {
+      window.history.replaceState({}, '', '/?url=https://example.com/sample.brf#page2')
+      const wrapper = mount(App, {
+        attachTo: document.body,
+        global: {
+          plugins: [Oruga]
+        }
+      })
+
+      try {
+        await vi.waitFor(() => {
+          expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: 'start' })
+        })
+        expect(scrollIntoViewMock).toHaveBeenCalledTimes(1)
+        expect(scrollIntoViewMock.mock.instances[0]).toBe(wrapper.find('#page2').element)
+      } finally {
+        wrapper.unmount()
+      }
+    } finally {
+      if (originalDesc) {
+        Object.defineProperty(Element.prototype, 'scrollIntoView', originalDesc)
+      } else {
+        delete (Element.prototype as unknown as Record<string, unknown>).scrollIntoView
+      }
+    }
+  })
+
+  it('許可外のハッシュ (#main-header) や存在しないページ (#page99) では scrollIntoView を呼ばないこと', async () => {
+    const encoded = new TextEncoder().encode('page1\fpage2').buffer
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: new Headers({
+          'content-length': String(encoded.byteLength),
+          'x-braille-ext': 'brf'
+        }),
+        arrayBuffer: async () => encoded.slice(0)
+      })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const originalDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')
+    const scrollIntoViewMock = vi.fn()
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: scrollIntoViewMock
+    })
+
+    try {
+      window.history.replaceState({}, '', '/?url=https://example.com/sample.brf#main-header')
+      const wrapperDisallowed = mount(App, {
+        attachTo: document.body,
+        global: {
+          plugins: [Oruga]
+        }
+      })
+      try {
+        await vi.waitFor(() => {
+          expect(wrapperDisallowed.find('#page2').exists()).toBe(true)
+        })
+        expect(scrollIntoViewMock).not.toHaveBeenCalled()
+      } finally {
+        wrapperDisallowed.unmount()
+      }
+
+      window.history.replaceState({}, '', '/?url=https://example.com/sample.brf#page99')
+      const wrapperMissing = mount(App, {
+        attachTo: document.body,
+        global: {
+          plugins: [Oruga]
+        }
+      })
+      try {
+        await vi.waitFor(() => {
+          expect(wrapperMissing.find('#page2').exists()).toBe(true)
+        })
+        expect(scrollIntoViewMock).not.toHaveBeenCalled()
+      } finally {
+        wrapperMissing.unmount()
+      }
+    } finally {
+      if (originalDesc) {
+        Object.defineProperty(Element.prototype, 'scrollIntoView', originalDesc)
+      } else {
+        delete (Element.prototype as unknown as Record<string, unknown>).scrollIntoView
+      }
+    }
+  })
 })
