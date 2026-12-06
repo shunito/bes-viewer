@@ -94,4 +94,59 @@ describe('Braille.vue コンポーネントテスト', () => {
     // アルファベット平文 'abcde' が含まれていること
     expect(wrapper.text()).toContain('abcde')
   })
+
+  it('初期状態：使い方の説明・対応形式・使い方のポイントが表示されること', () => {
+    const { locale } = useI18n()
+    locale.value = 'ja'
+
+    const wrapper = mount(Braille, {
+      props: {
+        braille: ''
+      }
+    })
+
+    expect(wrapper.text()).toContain('点字ファイルをブラウザで閲覧')
+    expect(wrapper.text()).toContain('対応形式: .bes / .brf / .brl / .bse')
+    expect(wrapper.text()).toContain('使い方のポイント')
+    expect(wrapper.find('button.dropzone-button').text()).toBe('ファイルを選択')
+  })
+
+  it('初期状態：ファイル選択ボタンのクリックで select-file イベントが発火すること', async () => {
+    const wrapper = mount(Braille, {
+      props: {
+        braille: ''
+      }
+    })
+
+    await wrapper.find('button.dropzone-button').trigger('click')
+    expect(wrapper.emitted('select-file')).toHaveLength(1)
+  })
+
+  it('isDragging が true のときドロップゾーンがドラッグ中表示になること', () => {
+    const { locale } = useI18n()
+    locale.value = 'ja'
+
+    const wrapper = mount(Braille, {
+      props: {
+        braille: '',
+        isDragging: true
+      }
+    })
+
+    expect(wrapper.find('.dropzone').classes()).toContain('is-dragging')
+    expect(wrapper.text()).toContain('ここにドロップしてファイルを開く')
+  })
+
+  it('errorMessage が指定されたときアラートが表示されること', () => {
+    const wrapper = mount(Braille, {
+      props: {
+        braille: '',
+        errorMessage: '対応していないファイル形式です'
+      }
+    })
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('対応していないファイル形式です')
+  })
 })
