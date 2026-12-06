@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { OSwitch } from '@oruga-ui/oruga-next'
 import Braille from './components/Braille.vue'
 import bes2unicode from './modules/bes2unicode'
@@ -192,6 +192,26 @@ const onFileClose = () => {
   if (fileInput.value) fileInput.value.value = ''
 }
 
+const ALLOWED_HASH_TARGET_RE = /^(?:docTop|toc|page[1-9]\d*)$/
+
+const scrollToHashTarget = async () => {
+  const rawHash = window.location.hash
+  if (!rawHash || rawHash.length <= 1) return
+
+  let targetId: string
+  try {
+    targetId = decodeURIComponent(rawHash.slice(1))
+  } catch {
+    return
+  }
+
+  if (!ALLOWED_HASH_TARGET_RE.test(targetId)) return
+
+  await nextTick()
+  const targetEl = document.getElementById(targetId)
+  targetEl?.scrollIntoView?.({ block: 'start' })
+}
+
 const onGetBesUrl = async (rawUrl: string) => {
   const validated = validateRemoteBrailleUrl(rawUrl)
   if (!validated.ok) {
@@ -243,6 +263,7 @@ const onGetBesUrl = async (rawUrl: string) => {
     }
 
     applyBrailleBuffer(activeExt, buf)
+    await scrollToHashTarget()
   } catch {
     errorMessage.value = t('urlLoadError')
   } finally {
