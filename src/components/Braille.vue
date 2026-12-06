@@ -1,5 +1,49 @@
 <template>
-  <p v-if="isFileClose" class="is-size-2 is-size-4-mobile">{{ t('placeholder') }}</p>
+  <section v-if="isFileClose" class="welcome-panel">
+    <h2 class="title is-3 is-size-4-mobile welcome-heading">{{ t('welcomeHeading') }}</h2>
+    <p class="welcome-description">{{ t('welcomeDescription') }}</p>
+
+    <div class="dropzone" :class="{ 'is-dragging': isDragging }">
+      <svg
+        class="dropzone-icon"
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 16V4" />
+        <path d="m7 9 5-5 5 5" />
+        <path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3" />
+      </svg>
+      <p class="dropzone-title">{{ isDragging ? t('dropzoneActive') : t('placeholder') }}</p>
+      <p class="dropzone-hint">{{ t('dropzoneHint') }}</p>
+      <button
+        type="button"
+        class="button is-link dropzone-button"
+        aria-describedby="supported-formats"
+        @click="emit('select-file')"
+      >
+        {{ t('selectFileButton') }}
+      </button>
+      <p id="supported-formats" class="dropzone-formats">{{ t('supportedFormats') }}</p>
+    </div>
+
+    <p v-if="errorMessage" role="alert" class="notification is-danger is-light welcome-error">
+      {{ errorMessage }}
+    </p>
+
+    <div class="welcome-tips">
+      <h3 class="title is-6 welcome-tips-heading">{{ t('tipsHeading') }}</h3>
+      <ul class="welcome-tips-list">
+        <li>{{ t('tipYomi') }}</li>
+        <li>{{ t('tipUrl') }}</li>
+        <li>{{ t('tipClose') }}</li>
+      </ul>
+    </div>
+  </section>
   <div v-else class="besbody is-size-3 is-size-5-mobile" role="document" id="docTop">
     <h1 v-if="bes.docTitle">{{ bes.docTitle }}</h1>
     <p v-if="checkYomi">{{ tenji2yomi(bes.docTitle) }}</p>
@@ -51,16 +95,24 @@ import { unicode2brf } from '../modules/brf2unicode'
 import { decodeUEB } from '../modules/uebDecoder'
 import { useI18n } from '../modules/i18n'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+
+const emit = defineEmits<{
+  (e: 'select-file'): void;
+}>()
 
 const props = withDefaults(defineProps<{
   braille?: string;
   checkYomi?: boolean;
   isBrf?: boolean;
+  isDragging?: boolean;
+  errorMessage?: string;
 }>(), {
   braille: '',
   checkYomi: false,
-  isBrf: false
+  isBrf: false,
+  isDragging: false,
+  errorMessage: ''
 })
 
 const isFileClose = computed(() => props.braille.length === 0)
@@ -103,5 +155,89 @@ function tenji2yomi(str: string | false): string {
 .toc-yomi{
   font-size: 1rem;
   color: #333;
+}
+.welcome-panel {
+  max-width: 42rem;
+  margin: 0 auto;
+  color: #1E293B;
+}
+.welcome-heading {
+  color: #0F172A;
+  margin-bottom: 0.75rem;
+}
+.welcome-description {
+  color: #334155;
+  line-height: 1.65;
+  margin-bottom: 1.5rem;
+}
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.625rem;
+  padding: 2.25rem 1.5rem;
+  background-color: #F8FAFC;
+  border: 2px dashed #94A3B8;
+  border-radius: 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dropzone.is-dragging {
+  border-color: #2563EB;
+  background-color: #EFF6FF;
+}
+.dropzone-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: #1E293B;
+}
+.dropzone-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+.dropzone-hint {
+  color: #475569;
+  font-size: 0.95rem;
+}
+.dropzone-button {
+  min-block-size: 44px;
+  margin-top: 0.25rem;
+  padding-inline: 1.25rem;
+  font-weight: 600;
+}
+.dropzone-button:focus-visible {
+  outline: 3px solid #2563EB;
+  outline-offset: 2px;
+}
+.dropzone-formats {
+  color: #475569;
+  font-size: 0.875rem;
+}
+.welcome-error {
+  margin-top: 1rem;
+}
+.welcome-tips {
+  margin-top: 1.75rem;
+  padding: 1.25rem 1.5rem;
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+}
+.welcome-tips-heading {
+  color: #0F172A;
+  margin-bottom: 0.5rem;
+}
+.welcome-tips-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: #334155;
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dropzone {
+    transition: none;
+  }
 }
 </style>
