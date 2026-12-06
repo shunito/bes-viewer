@@ -22,3 +22,8 @@ selenium-debug.log
 src/**/*.js
 src/**/*.js.map
 test_files/private/
+
+# Cloudflare
+.cloudflare/
+.wrangler/
+.dev.vars*
