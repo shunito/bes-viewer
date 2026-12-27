@@ -50,7 +50,7 @@
     <nav v-if="bes.title" :aria-label="t('toc')" class="toc content" id="toc">
       <ol>
         <li v-for="(title,pno) in bes.title" :key="pno">
-          <a :href="'#page'+(pno+1)">{{title}}</a>
+          <a :href="'#page'+(pno+1)">{{ tocTitle(title, pno + 1) }}</a>
           <p v-if="checkYomi" class="toc-yomi">{{ tenji2yomi(title) }}</p>
         </li>
       </ol>
@@ -117,6 +117,10 @@ const props = withDefaults(defineProps<{
 
 const isFileClose = computed(() => props.braille.length === 0)
 const bes = computed((): ParsedBraille => splitbraille(props.braille))
+
+function tocTitle(title: string, page: number): string {
+  return /^\u2800+$/.test(title) ? t('pageNumber').replace('{n}', String(page)) : title
+}
 
 function tenji2yomi(str: string | false): string {
   if (str === false) return ''
