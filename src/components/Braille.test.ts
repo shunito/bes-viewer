@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import Braille from './Braille.vue'
 import { useI18n } from '../modules/i18n'
@@ -60,6 +61,23 @@ describe('Braille.vue コンポーネントテスト', () => {
     // 英語の「back to toc」点字表示
     expect(wrapper.text()).toContain('⠃⠁⠉⠅⠀⠞⠕⠀⠞⠕⠉')
 
+    locale.value = 'ja'
+  })
+
+  it('見出しのないページの目次リンクには表示言語に応じたページ番号を表示すること', async () => {
+    const { locale } = useI18n()
+    locale.value = 'ja'
+    const wrapper = mount(Braille, {
+      props: { braille: '⠁⠃⠉⠙⠑@PB@⠁⠃@PB@⠋⠛⠓⠊⠚' }
+    })
+
+    const links = wrapper.findAll('#toc a')
+    expect(links.map(a => a.attributes('href'))).toEqual(['#page1', '#page2', '#page3'])
+    expect(links.map(a => a.text())).toEqual(['⠁⠃⠉⠙⠑', '2ページ', '⠋⠛⠓⠊⠚'])
+
+    locale.value = 'en'
+    await nextTick()
+    expect(links[1].text()).toBe('Page 2')
     locale.value = 'ja'
   })
 

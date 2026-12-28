@@ -31,6 +31,7 @@ const messages = {
     dropOverlayMessage: 'ファイルをドロップして開く',
     backToToc: 'もくじへ もどる',
     toc: '目次',
+    pageNumber: '{n}ページ',
     backToTocBraille: '⠾⠩⠐⠳⠯⠀⠾⠐⠞⠙'
   },
   en: {
@@ -59,6 +60,7 @@ const messages = {
     dropOverlayMessage: 'Drop file to open',
     backToToc: 'Back to TOC',
     toc: 'TOC',
+    pageNumber: 'Page {n}',
     backToTocBraille: '⠃⠁⠉⠅⠀⠞⠕⠀⠞⠕⠉'
   }
 }
